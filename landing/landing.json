@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "plugin": "DocumentacionAPI",
+  "catalogSlug": "documentacionapi",
+  "pluginVersion": "1.2",
+  "pluginStatus": "beta",
+  "inProductionCatalog": false,
+  "catalogCheckedAt": "2026-12-06",
+  "landingRefsAudit": {
+    "auditedAt": "2026-12-06",
+    "beplyWebCommit": "9a525c93",
+    "pluginVersionAtAudit": "1.2",
+    "taskRef": "BEP-2452",
+    "totalReferences": 0
+  },
+  "marketing": {
+    "type": "interno",
+    "reason": "Plugin técnico/interno, privado o aún sin presencia comercial en beply.es (DocumentacionAPI); sin referencias actuales en la landing.",
+    "decidedBy": "Tono (auditoría global landing 2026-12-06, BEP-2452)",
+    "pages": []
+  },
+  "updatedAt": "2026-12-06"
+}

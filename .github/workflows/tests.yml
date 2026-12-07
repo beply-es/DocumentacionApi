@@ -1,0 +1,43 @@
+name: Tests
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+concurrency:
+  group: docapi-tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: PHP Lint & Contract Tests
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Plugin
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@accd6127cb78bee3e8082180cb391013d204ef9f # 2.37.0
+        with:
+          php-version: '8.4'
+          tools: phpunit:9.6
+          coverage: none
+
+      - name: Lint PHP sources
+        run: |
+          find . -type f -name '*.php' -not -path './vendor/*' -print0 | \
+            xargs -0 -n1 php -l
+
+      - name: Run PHPUnit contract suite
+        run: phpunit -c phpunit.unit.xml.dist --testdox

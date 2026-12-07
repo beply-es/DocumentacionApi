@@ -585,36 +585,17 @@ class APIDocGenerator
             ]
         ];
 
+        $exampleField = (string)(array_key_first($properties) ?? 'codigo');
+        $exampleRaw = $properties[$exampleField]['example'] ?? 'M1';
+        $exampleFilterValue = is_bool($exampleRaw)
+            ? ($exampleRaw ? '1' : '0')
+            : (is_scalar($exampleRaw) ? (string)$exampleRaw : 'M1');
+
         // GET - Lista
         $this->openapi['paths'][$basePath]['get'] = [
             'tags' => [$tag],
             'summary' => 'Obtener lista de ' . $resource,
-            'parameters' => [
-                [
-                    'name' => 'offset',
-                    'in' => 'query',
-                    'description' => 'Número de registros a saltar',
-                    'schema' => ['type' => 'integer', 'default' => 0]
-                ],
-                [
-                    'name' => 'limit',
-                    'in' => 'query',
-                    'description' => 'Número máximo de registros',
-                    'schema' => ['type' => 'integer', 'default' => 50]
-                ],
-                [
-                    'name' => 'filter',
-                    'in' => 'query',
-                    'description' => 'Filtros (campo:valor)',
-                    'schema' => ['type' => 'string']
-                ],
-                [
-                    'name' => 'order',
-                    'in' => 'query',
-                    'description' => 'Orden (campo:asc|desc)',
-                    'schema' => ['type' => 'string']
-                ]
-            ],
+            'parameters' => $this->buildCollectionQueryParameters($exampleField, $exampleFilterValue),
             'responses' => [
                 '200' => [
                     'description' => 'Lista de ' . $resource,
@@ -632,22 +613,19 @@ class APIDocGenerator
             ]
         ];
 
-        // POST - Crear
+        // POST - Crear (Core APIModel::doPOST -> saveResource() devuelve HTTP 200 con {ok, data})
         $this->openapi['paths'][$basePath]['post'] = [
             'tags' => [$tag],
             'summary' => 'Crear nuevo ' . $resource,
             'description' => 'Crea un nuevo ' . $resource,
             'requestBody' => $this->generateRequestBody($properties),
             'responses' => [
-                '201' => [
-                    'description' => $resource . ' creado correctamente',
-                    'content' => [
-                        'application/json' => [
-                            'schema' => ['$ref' => '#/components/schemas/' . $resource],
-                            'example' => $example
-                        ]
-                    ]
-                ],
+                '200' => $this->buildCrudEnvelopeResponse(
+                    $resource,
+                    $resource . ' creado correctamente',
+                    'Registro guardado correctamente',
+                    $example
+                ),
                 '400' => [
                     'description' => 'Error de validación',
                     'content' => [
@@ -870,5 +848,107 @@ class APIDocGenerator
         }
         
         return $description;
+    }
+
+    /**
+     * Construye los parámetros de consulta compatibles con Core APIModel (offset, limit, filter[], sort[], operation[]).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function buildCollectionQueryParameters(string $exampleField = 'codigo', string $exampleFilterValue = 'M1'): array
+    {
+        return [
+            [
+                'name' => 'offset',
+                'in' => 'query',
+                'description' => 'Número de registros a saltar',
+                'schema' => ['type' => 'integer', 'default' => 0]
+            ],
+            [
+                'name' => 'limit',
+                'in' => 'query',
+                'description' => 'Número máximo de registros',
+                'schema' => ['type' => 'integer', 'default' => 50]
+            ],
+            [
+                'name' => 'filter',
+                'in' => 'query',
+                'description' => 'Filtros por campo en formato filter[campo]=valor (soporta sufijos _gt, _gte, _lt, _lte, _neq, _like, _is, _isnot, _null, _notnull)',
+                'style' => 'deepObject',
+                'explode' => true,
+                'schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => ['type' => 'string']
+                ],
+                'example' => [$exampleField => $exampleFilterValue]
+            ],
+            [
+                'name' => 'sort',
+                'in' => 'query',
+                'description' => 'Ordenación por campo en formato sort[campo]=ASC|DESC',
+                'style' => 'deepObject',
+                'explode' => true,
+                'schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => [
+                        'type' => 'string',
+                        'enum' => ['ASC', 'DESC']
+                    ]
+                ],
+                'example' => [$exampleField => 'DESC']
+            ],
+            [
+                'name' => 'operation',
+                'in' => 'query',
+                'description' => 'Operador lógico por filtro en formato operation[campo]=AND|OR (AND por defecto)',
+                'style' => 'deepObject',
+                'explode' => true,
+                'schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => [
+                        'type' => 'string',
+                        'enum' => ['AND', 'OR']
+                    ]
+                ],
+                'example' => [$exampleField => 'AND']
+            ]
+        ];
+    }
+
+    /**
+     * Construye el sobre de respuesta CRUD estándar de Core APIModel::saveResource() (HTTP 200 con {ok, data}).
+     *
+     * @param array<string, mixed> $modelExample
+     * @return array<string, mixed>
+     */
+    public function buildCrudEnvelopeResponse(
+        string $resource,
+        string $description,
+        string $okExample,
+        array $modelExample
+    ): array {
+        return [
+            'description' => $description,
+            'content' => [
+                'application/json' => [
+                    'schema' => [
+                        'type' => 'object',
+                        'required' => ['ok', 'data'],
+                        'properties' => [
+                            'ok' => [
+                                'type' => 'string',
+                                'description' => 'Mensaje de confirmación',
+                                'example' => $okExample
+                            ],
+                            'data' => ['$ref' => '#/components/schemas/' . $resource]
+                        ]
+                    ],
+                    'example' => [
+                        'ok' => $okExample,
+                        'data' => $modelExample
+                    ]
+                ]
+            ]
+        ];
     }
 }

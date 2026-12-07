@@ -21,7 +21,7 @@ jobs:
   unit:
     name: PHP Lint & Contract Tests
     timeout-minutes: 10
-    runs-on: ${{ vars.BEPLY_GHA_RUNNER == 'arc-runner-prio' && 'arc-runner-prio' || 'arc-runner-set' }}
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Plugin
